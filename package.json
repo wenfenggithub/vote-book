@@ -1,0 +1,15 @@
+{
+  "name": "vote-book",
+  "version": "1.0.0",
+  "description": "A simple web MVP for voting on books.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.108.2",
+    "dotenv": "^17.4.2",
+    "express": "^4.18.3",
+    "ws": "^8.21.0"
+  }
+}

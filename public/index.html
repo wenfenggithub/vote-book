@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>图书投票</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="hero">
+        <p class="eyebrow">Book Vote MVP</p>
+        <h1>图书投票</h1>
+        <p class="subtitle">为你最想读的书投一票，实时查看大家的选择。</p>
+      </header>
+
+      <section class="auth-panel" aria-labelledby="authTitle">
+        <div class="auth-copy">
+          <p class="eyebrow auth-eyebrow">Account</p>
+          <h2 id="authTitle">用户状态</h2>
+          <p id="authHint">登录后才能投票，系统会记录你的用户名和投票时间。</p>
+        </div>
+
+        <div class="auth-entry" id="authEntry">
+          <button class="secondary-button" type="button" id="openRegisterButton">注册</button>
+          <button class="vote-button" type="button" id="openLoginButton">登录</button>
+        </div>
+
+        <div class="signed-in" id="signedInPanel" hidden>
+          <div>
+            <span class="signed-label">当前用户</span>
+            <strong id="currentUsername"></strong>
+          </div>
+          <div class="signed-actions">
+            <button class="secondary-button" type="button" id="adminToggleButton" hidden>系统管理</button>
+            <button class="secondary-button" type="button" id="logoutButton">退出登录</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="status" id="status" role="status" aria-live="polite">正在加载图书...</section>
+
+      <section class="admin-panel" id="adminPanel" aria-labelledby="adminTitle" hidden>
+        <div class="admin-header">
+          <div>
+            <p class="eyebrow auth-eyebrow">Admin</p>
+            <h2 id="adminTitle">系统管理</h2>
+            <p>管理注册用户、图书信息和投票规则。</p>
+          </div>
+          <button class="secondary-button" type="button" id="adminRefreshButton">刷新管理数据</button>
+        </div>
+
+        <div class="admin-grid">
+          <section class="admin-card" aria-labelledby="adminUsersTitle">
+            <h3 id="adminUsersTitle">用户管理</h3>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>用户 ID</th>
+                    <th>用户名</th>
+                    <th>角色</th>
+                    <th>创建时间</th>
+                  </tr>
+                </thead>
+                <tbody id="adminUserList">
+                  <tr>
+                    <td colspan="4">暂无用户数据。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="admin-card" aria-labelledby="adminSettingsTitle">
+            <h3 id="adminSettingsTitle">投票规则</h3>
+            <form class="settings-form" id="adminSettingsForm">
+              <label class="radio-card">
+                <input type="radio" name="voteMode" value="single_total" />
+                <span>
+                  <strong>每个用户总共 1 票</strong>
+                  <small>用户投过任意一本书后，不能继续投票。</small>
+                </span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="voteMode" value="single_per_book" />
+                <span>
+                  <strong>每本书每个用户 1 票</strong>
+                  <small>用户可以给多本书投票，但同一本书不能重复投。</small>
+                </span>
+              </label>
+              <button class="vote-button" type="submit">保存规则</button>
+            </form>
+          </section>
+        </div>
+
+        <section class="admin-card admin-books" aria-labelledby="adminBooksTitle">
+          <h3 id="adminBooksTitle">书籍管理</h3>
+          <div class="admin-book-list" id="adminBookList"></div>
+        </section>
+      </section>
+
+      <section class="chart-panel" aria-labelledby="chartTitle">
+        <div class="chart-copy">
+          <p class="eyebrow auth-eyebrow">Analytics</p>
+          <h2 id="chartTitle">投票分析</h2>
+          <p>查看每本书当前投票占比，投票成功后会自动更新。</p>
+        </div>
+        <div class="chart-layout">
+          <div class="chart-card" id="chartCard" role="img" aria-label="图书投票饼图">
+            <span class="chart-empty" id="chartEmpty">暂无投票数据</span>
+          </div>
+          <ul class="chart-legend" id="chartLegend" aria-label="投票图例"></ul>
+        </div>
+      </section>
+
+      <section class="book-grid" id="bookGrid" aria-label="图书列表"></section>
+    </main>
+
+    <div class="modal-backdrop" id="authModal" hidden>
+      <section class="auth-modal" id="authDialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="modal-close" type="button" id="closeModalButton" aria-label="关闭">×</button>
+        <p class="eyebrow auth-eyebrow">Account</p>
+        <h2 id="modalTitle">登录账号</h2>
+        <p id="modalHint">登录后即可为喜欢的图书投票。</p>
+
+        <form class="auth-form" id="authForm">
+          <label>
+            <span>用户名</span>
+            <input id="usernameInput" name="username" type="text" autocomplete="username" />
+          </label>
+          <label>
+            <span>密码</span>
+            <input id="passwordInput" name="password" type="password" autocomplete="current-password" />
+          </label>
+          <div class="auth-actions">
+            <button class="secondary-button" type="button" id="switchAuthModeButton">还没有账号？去注册</button>
+            <button class="vote-button" type="submit" id="authSubmitButton">登录</button>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
