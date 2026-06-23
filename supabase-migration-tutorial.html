@@ -518,8 +518,9 @@
         <div class="eyebrow">第 5 步 · 改造代码</div>
         <h2>① 安装库 + 配置密钥</h2>
         <p>在项目根目录终端运行：</p>
-<pre><span class="c"># 安装 Supabase 的 Node 客户端 和 读取 .env 的工具</span>
-npm install @supabase/supabase-js dotenv</pre>
+<pre><span class="c"># Supabase 客户端 + 读取 .env 的工具 + WebSocket 支持</span>
+npm install @supabase/supabase-js dotenv ws</pre>
+        <div class="callout warn"><p>⚠️ 为什么要装 <code>ws</code>：Node.js 低于 22 没有内置 WebSocket，新版 supabase-js 初始化时会用到。Node ≥ 22 可不装。</p></div>
         <p>新建文件 <code>.env</code>（和 server.js 同级），填入第 8 页拿到的值：</p>
 <pre>SUPABASE_URL=https://xxxx.supabase.co
 SUPABASE_SERVICE_KEY=sb_secret_...你的Secret key...</pre>
@@ -536,9 +537,15 @@ SUPABASE_SERVICE_KEY=sb_secret_...你的Secret key...</pre>
 <pre><span class="k">require</span>(<span class="s">"dotenv"</span>).config();
 <span class="k">const</span> { createClient } = <span class="k">require</span>(<span class="s">"@supabase/supabase-js"</span>);
 
+<span class="c">// Node &lt; 22 没有内置 WebSocket，用 ws 补上</span>
+<span class="k">if</span> (!globalThis.WebSocket) {
+  globalThis.WebSocket = <span class="k">require</span>(<span class="s">"ws"</span>);
+}
+
 <span class="k">const</span> supabase = createClient(
   process.env.<span class="n">SUPABASE_URL</span>,
-  process.env.<span class="n">SUPABASE_SERVICE_KEY</span>   <span class="c">// 后端用 service key</span>
+  process.env.<span class="n">SUPABASE_SERVICE_KEY</span>,  <span class="c">// 后端用 Secret key</span>
+  { auth: { persistSession: <span class="n">false</span> } }
 );
 
 module.exports = { supabase };</pre>
@@ -561,18 +568,21 @@ module.exports = { supabase };</pre>
           </div>
           <div class="col">
             <h3><span class="badge-after">改造后 · 查数据库</span></h3>
-<pre><span class="k">const</span> { data: books } =
+<pre><span class="c">// 图书：字段名和原来一样</span>
+<span class="k">const</span> { data: books } =
   <span class="k">await</span> supabase
     .from(<span class="s">"books"</span>)
     .select(<span class="s">"*"</span>);
 
-<span class="k">const</span> { data: votes } =
+<span class="c">// 投票：取所有行，再按</span>
+<span class="c">// book_id 聚合成票数+记录</span>
+<span class="k">const</span> { data: rows } =
   <span class="k">await</span> supabase
     .from(<span class="s">"votes"</span>)
-    .select(<span class="s">"book_id"</span>);</pre>
+    .select(<span class="s">"book_id, username, voted_at"</span>);</pre>
           </div>
         </div>
-        <p class="muted"><code>.from("表名").select("*")</code> = 「从这张表查所有列」。返回的 <code>data</code> 就是行数组，再按 book_id 数一下票即可，<strong>前端拿到的格式保持不变</strong>。</p>
+        <p class="muted"><code>.from("表名").select("*")</code> = 「从这张表查所有列」。投票行用 JS 按 <code>book_id</code> 累加票数、收集记录，拼成和旧代码一样的结构，<strong>前端拿到的格式完全不变</strong>。</p>
       </section>
 
       <!-- 20 vote before/after -->
@@ -591,22 +601,24 @@ votes[bookId] = nextEntry;
           </div>
           <div class="col">
             <h3><span class="badge-after">改造后</span></h3>
-<pre><span class="c">// 1. 检查是否已投</span>
-<span class="k">const</span> { count } =
-  <span class="k">await</span> supabase
-   .from(<span class="s">"votes"</span>)
-   .select(<span class="s">"*"</span>,{count:<span class="s">"exact"</span>})
-   .eq(<span class="s">"book_id"</span>, bookId)
-   .eq(<span class="s">"username"</span>, username);
+<pre><span class="c">// 1. 按投票规则检查</span>
+<span class="c">//    （是否已投过该书 / 任意书）</span>
+assertCanVote(
+  settings, votes,
+  bookId, username);
 
 <span class="c">// 2. 插入一行新投票</span>
 <span class="k">await</span> supabase
   .from(<span class="s">"votes"</span>)
-  .insert({ book_id: bookId,
-            username });</pre>
+  .insert({
+    book_id: bookId,
+    username,
+    voted_at: <span class="k">new</span> Date()
+      .toISOString()
+  });</pre>
           </div>
         </div>
-        <p class="muted"><code>.eq("列","值")</code> = 「这列等于某值」的筛选。<code>insert</code> 只追加一行，数据库自己保证安全，<strong>不再丢票</strong>。</p>
+        <p class="muted">规则检查复用原有逻辑（已投过就返回 409）。<code>insert</code> 只追加一行，数据库自己保证并发安全，<strong>不再丢票</strong>。</p>
       </section>
 
       <!-- 21 login before/after -->
@@ -623,6 +635,8 @@ votes[bookId] = nextEntry;
     username,
     password_hash: hash,
     salt,
+    created_at: <span class="k">new</span> Date()
+      .toISOString(),
     is_admin: <span class="n">false</span>
   });</pre>
           </div>
